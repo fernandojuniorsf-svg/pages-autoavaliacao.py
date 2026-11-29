@@ -33,12 +33,17 @@ jobs:
         run: mkdir -p android/app/src/main/assets && cat parts/part*.txt > android/app/src/main/assets/index.html
       - name: Verify embedded game
         run: test -s android/app/src/main/assets/index.html && grep -q 'fit26' android/app/src/main/assets/index.html && grep -q 'duel26' android/app/src/main/assets/index.html
+      - name: Install official launcher portrait
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          base64 -d android/official-icon.jpg.b64 > android/app/src/main/res/drawable-nodpi/lk_official_icon.jpg
+          python3 -c "from pathlib import Path; p=Path('android/app/src/main/AndroidManifest.xml'); p.write_text(p.read_text().replace('@drawable/ic_launcher','@drawable/lk_official_icon'))"
       - name: Build
         run: gradle -p android assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           if-no-files-found: error
-          name: vila-encantada-android-1.0.1-jogos
+          name: vila-encantada-android-1.0.1-icone
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
