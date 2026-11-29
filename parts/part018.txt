@@ -1,0 +1,63 @@
+<script>
+(function(){
+const s=document.createElement('style');s.textContent=`
+#game.lk-fit{touch-action:auto!important}
+#game.lk-fit #rotateNotice{display:none!important}
+#extraScreen{padding:6px!important;gap:4px!important;touch-action:pan-y!important}
+#extraScreen header,#extraScreen footer{flex:0 0 auto;min-height:0!important;gap:4px!important;padding:4px!important}
+#extraScreen header strong{min-width:0;flex:1;text-align:center;font-size:clamp(12px,2.8vw,18px)}
+#extraScreen button{min-height:32px;padding:4px 8px;box-shadow:0 2px #a85b3e}
+#extraContent{min-width:0!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;touch-action:pan-y!important;-webkit-overflow-scrolling:touch;align-content:start}
+#extraContent.lk16{padding:4px!important;gap:5px!important}
+#extraContent.lk16>*{flex-shrink:0;max-width:100%;min-width:0}
+#extraContent .lk16board{margin:0 auto!important;gap:4px;width:100%;max-width:680px}
+#extraContent .lk16board button{aspect-ratio:auto;min-height:0!important;height:var(--lk-cell,42px);font-size:clamp(16px,3.8vw,30px);padding:0}
+#extraContent .lk16bar{gap:4px;line-height:1.15;font-size:clamp(11px,2.5vw,15px)}
+#extraContent .lk16bar select,#extraContent .lk16bar button{min-height:30px;padding:3px 7px}
+#extraContent .lk16question{padding:8px;font-size:clamp(14px,3vw,20px)}
+#extraContent .lkAvatarTools{min-width:0;width:min(100%,300px);grid-template-columns:1fr;gap:4px}
+#lkAvatarEditor{gap:8px;align-items:flex-start}
+#lkAvatarEditor canvas{width:min(200px,45vw);max-width:100%;height:auto;touch-action:none!important}
+#lkPortalBoard{flex-shrink:0;min-height:110px;height:var(--lk-portal,180px)}
+.lkPortalPad{flex-shrink:0}
+#home{justify-content:flex-start!important;touch-action:pan-y!important}
+#homecards{min-height:0;flex-shrink:0}
+#huntbar,#classicbar{flex-wrap:wrap!important}
+#huntresult{overflow:auto;align-content:safe center}
+#huntresult div,#classicmsg{max-width:95%;max-height:95%;overflow:auto}
+@media(orientation:portrait){
+#game.lk-fit{width:100vw!important;height:100dvh!important;max-height:100dvh!important;aspect-ratio:auto!important}
+#extraScreen{padding-top:max(6px,env(safe-area-inset-top))!important;padding-bottom:max(6px,env(safe-area-inset-bottom))!important}
+#extraContent .lk16board button{font-size:clamp(15px,5vw,28px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+#game.lk-fit{width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right))!important;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;aspect-ratio:auto!important}
+#extraScreen header,#extraScreen footer{font-size:12px}
+#extraScreen button{min-height:28px;padding:3px 7px}
+#extraContent.lk16{gap:3px!important}
+#lkAvatarEditor canvas{width:min(180px,32vw,48dvh)}
+#lkAvatarEditor .lkAvatarTools{grid-template-columns:repeat(2,minmax(0,1fr));width:min(62vw,480px);max-width:none}
+#lkAvatarEditor .lkAvatarTools label{font-size:11px;flex-wrap:wrap}
+#lkAvatarEditor .lkAvatarTools select{max-width:100%;font-size:12px}
+#extraContent .lk16question{font-size:15px;padding:5px}
+}
+`;document.head.append(s);
+const game=document.getElementById('game'),screen=document.getElementById('extraScreen'),content=document.getElementById('extraContent');
+function fit(){
+ const active=screen.style.display==='flex';game.classList.toggle('lk-fit',active);if(!active)return;
+ const board=content.querySelector('.lk16board');if(board){
+ const n=board.children.length,mode=typeof extraMode!=='undefined'&&extraMode?extraMode.id:'';
+ const cols=mode==='memory'?(innerWidth<500?(n>32?6:n>12?5:4):(n>32?10:n>12?8:6)):mode==='velha16'?3:1;
+ if(mode==='memory'||mode==='velha16')board.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+ const rows=Math.max(1,Math.ceil(n/cols));let other=0;for(const c of content.children)if(c!==board)other+=c.getBoundingClientRect().height+5;
+ const available=Math.max(0,content.clientHeight-other-10);
+ const cell=mode==='quiz16'?Math.max(38,Math.min(55,Math.floor((available-8)/Math.max(n,1)))):Math.max(32,Math.min(mode==='velha16'?95:72,Math.floor((available-4*(rows-1))/rows),Math.floor((board.clientWidth-4*(cols-1))/cols)));
+ board.style.setProperty('--lk-cell',cell+'px');
+ }
+ const portal=content.querySelector('#lkPortalBoard');if(portal){let other=0;for(const c of content.children)if(c!==portal)other+=c.getBoundingClientRect().height+6;portal.style.setProperty('--lk-portal',Math.max(110,Math.min(420,content.clientHeight-other-8))+'px')}
+}
+let frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(fit)}
+new MutationObserver(schedule).observe(screen,{attributes:true,attributeFilter:['style']});new MutationObserver(schedule).observe(content,{childList:true,subtree:true});window.addEventListener('resize',schedule);if(window.visualViewport)visualViewport.addEventListener('resize',schedule);if(window.ResizeObserver)new ResizeObserver(schedule).observe(content);schedule();
+document.title='Laurinha Play • Aventura Viva 18';
+})();
+</script>
