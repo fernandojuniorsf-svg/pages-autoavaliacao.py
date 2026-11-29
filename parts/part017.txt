@@ -4,6 +4,7 @@
 const make=(tag,txt)=>{let n=document.createElement(tag);if(txt)n.textContent=txt;return n};
 const btn=(txt,fn)=>{let b=make('button',txt);b.onclick=fn;return b};
 let custom={enabled:false,image:'',design:null};try{custom={...custom,...JSON.parse(localStorage.getItem('lkCustomAvatarV1')||'{}')}}catch(e){}
+window.lkAvatarBridge={get:()=>custom,set:(v)=>{let prev=custom;custom=v;if(!persistAvatar()){custom=prev;return false}if(custom.image)sprite.src=custom.image;return true}};
 const sprite=new Image();if(custom.image)sprite.src=custom.image;
 function persistAvatar(){try{localStorage.setItem('lkCustomAvatarV1',JSON.stringify(custom));return true}catch(e){return false}}
 const old=actor;actor=function(key,x,y,r,moving=false,dir=-1){if(custom.enabled&&sprite.complete&&sprite.naturalWidth&&key==='char'+save.character){ctx.save();ctx.translate(x,y);ctx.scale(dir===-2?-1:1,1);ctx.globalAlpha=1;ctx.fillStyle='#39284244';ctx.beginPath();ctx.ellipse(0,2,r*.55,r*.15,0,0,Math.PI*2);ctx.fill();let bob=moving?Math.abs(Math.sin(time*13))*r*.12:0;ctx.rotate(moving?Math.sin(time*13)*.035:0);ctx.drawImage(sprite,-r*1.1,-r*2.85-bob,r*2.2,r*2.85);ctx.restore();return}return old(key,x,y,r,moving,dir)};
