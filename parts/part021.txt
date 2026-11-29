@@ -1,0 +1,70 @@
+<script>
+(function(){
+const E=(t,s)=>{let n=document.createElement(t);if(s!==undefined)n.textContent=s;return n};
+const css=E('style');css.textContent=`
+#game.lk-avatar-full{width:100vw!important;height:100dvh!important;max-height:none!important;aspect-ratio:auto!important;touch-action:auto!important}
+#game.lk-avatar-full #extraContent{padding:0!important;justify-content:stretch!important;overflow:hidden!important}
+#game.lk-avatar-full .lk19layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,30%);align-items:center;gap:5px;height:100%;width:100%}
+#game.lk-avatar-full .lk19canvas{width:auto!important;height:100%!important;max-width:100%!important;max-height:100%!important;aspect-ratio:4/5;justify-self:center;object-fit:contain;background:linear-gradient(145deg,#fff,#fff5fc)}
+#game.lk-avatar-full .lk19options{min-width:0;max-width:none;max-height:100%;overflow:auto;touch-action:pan-y;align-self:stretch;padding:3px}
+#game.lk-avatar-full .lk19tools{gap:4px}
+#game.lk-avatar-full .lk19tools button{font-size:22px;min-height:42px;min-width:42px}
+#game.lk-avatar-full .lk19tools .lk19swatch{width:36px;min-width:36px;height:36px}
+#game.lk-avatar-full #extraScreen footer button:first-child{background:linear-gradient(#d9ffdf,#77dba0);color:#264e39}
+@media(orientation:portrait){#game.lk-avatar-full .lk19layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(108px,27%)}#game.lk-avatar-full .lk19options{width:100%;max-height:100%;overflow:auto}#game.lk-avatar-full .lk19canvas{height:100%!important;width:auto!important;max-width:96vw!important}}
+#game.lk-platform #classiccontrols{bottom:8px;left:12px;right:12px}
+#game.lk-platform #classiccontrols button{min-width:58px;min-height:46px;opacity:.96}
+#game.lk-platform #classicbar{font-size:clamp(10px,2vw,15px);position:relative;z-index:2}
+#game.lk-platform #classicmsg{z-index:5}
+`;document.head.append(css);
+const game=$('game'),screen=$('extraScreen'),content=$('extraContent');
+function layout(){let editing=screen.style.display==='flex'&&!!content.querySelector('.lk19canvas');game.classList.toggle('lk-avatar-full',editing);game.classList.toggle('lk-platform',classicActive)}
+new MutationObserver(layout).observe(content,{childList:true,subtree:true});new MutationObserver(layout).observe(screen,{attributes:true,attributeFilter:['style']});new MutationObserver(layout).observe($('classic'),{attributes:true,attributeFilter:['style']});
+let enemies=[],coins=[],bubbles=[],boss=null,checkpoint=80,hp=3,inv=0,score=0,elapsed=0,finished=false,groundY=445,seed=1,levelStart=0;
+const worlds=['vila','forest','island','house','workshop'],worldNames=['Vila Encantada','Bosque dos Lumi','Ilha das Nuvens','Castelo dos Doces','Reino da Magia'];
+function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function platform(x,y,w,amp=0){return {x,y,w,base:x,amp,phase:rnd()*6.28}}
+function status(){ $('classicgoal').textContent='♥'.repeat(Math.max(0,hp))+' ♡'.repeat(Math.max(0,3-hp))+'  ⭐ '+score+(boss?'  ☁ '+Math.max(0,boss.hp):'');}
+function resetPlayer(){cp.x=checkpoint;cp.y=groundY-1;cp.vy=0;cp.ground=false;inv=1.8}
+function hurt(){if(inv>0||finished)return;hp--;if(hp<=0){hp=3;resetPlayer();speak('Vamos tentar de novo! Você consegue!',true)}else{resetPlayer();tone()}status()}
+setupClassic=function(){
+ classicWon=false;finished=false;classicHeld={left:false,right:false};keys.clear();seed=(classicLevel*83271+911)>>>0;elapsed=0;hp=3;inv=0;score=0;checkpoint=80;bubbles=[];enemies=[];coins=[];platforms=[];gifts=[];classicObstacles=[];boss=null;
+ let tier=Math.floor((classicLevel-1)/10),difficulty=Math.min(1,(classicLevel-1)/95);
+ classicBg=worlds[tier%5];worldLength=1800+Math.min(2400,classicLevel*23)+(classicLevel%5)*100;
+ let isBoss=classicLevel%10===0||classicLevel===200,arena=isBoss?650:220,mainEnd=worldLength-arena;
+ cp={x:80,y:groundY,vy:0,ground:true,dir:2};let x=0;
+ while(x<mainEnd-260){let w=x===0?420:Math.floor(220+rnd()*170);w=Math.min(w,mainEnd-x);platforms.push(platform(x,groundY,w));if(x>0&&classicLevel>=2){let center=x+w*.55;enemies.push({x:center,y:groundY,lo:x+28,hi:x+w-28,dir:rnd()<.5?-1:1,speed:45+difficulty*75,dead:false})}for(let j=0;j<3;j++)coins.push({x:x+45+j*45,y:groundY-55,got:false});if(w>250){let py=groundY-90-(tier%3)*12;let p=platform(x+w*.35,py,100,classicLevel>=12&&rnd()<.4?30:0);platforms.push(p);coins.push({x:p.x+50,y:py-27,got:false,p})}let gap=classicLevel===1?35:Math.floor(58+difficulty*48+rnd()*24);x+=w+gap;}
+ platforms.push(platform(x,groundY,worldLength-x));if(isBoss){boss={x:worldLength-270,y:groundY,hp:3+Math.min(5,Math.floor(classicLevel/30)),max:3+Math.min(5,Math.floor(classicLevel/30)),dir:-1,clock:0,hit:0};}
+ classicCam=0;classicLast=0;$('classicmsg').style.display='none';$('classicphase').textContent='Fase '+classicLevel+'/200 • '+worldNames[tier%5]+(isBoss?' • Brumoso!':'');status();layout();speak(isBoss?'O Brumoso apareceu! Pule sobre a nuvem mágica para libertar os Lumi!':'Corra, pule os buracos, pegue estrelas e encontre a princesa!',true)
+};
+jumpClassic=function(){if(classicActive&&!classicWon&&cp.ground){cp.vy=-545;cp.ground=false;tone()}};
+function win(){if(finished)return;finished=true;classicWon=true;save.classicLevel=Math.max(Number(save.classicLevel)||1,Math.min(200,classicLevel+1));persist();tone();let box=$('classicmsg'),h=E('h2',boss?'Os Lumi estão livres!':'A princesa está segura!'),p=E('p','⭐ '+score+' estrelas'),b=E('button',classicLevel===200?'↻ Jogar novamente':'▶ Próxima fase'),c=E('button','🏠 Jogos');b.onclick=()=>{classicLevel=Math.min(200,classicLevel+1);setupClassic()};c.onclick=leaveClassic;box.replaceChildren(h,p,b,c);box.style.display='block';speak(boss?'Você dissipou a névoa do Brumoso e salvou os Lumi!':'Parabéns! Você encontrou a princesa!',true)}
+function blob(x,y,r,kind){ctx.save();ctx.translate(x,y);ctx.fillStyle=kind?'#78609a':'#a18bc4';ctx.strokeStyle='#4d396d';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-r*.53,r,r*.68,0,0,Math.PI*2);ctx.fill();ctx.stroke();for(let a of [-1,1]){ctx.beginPath();ctx.arc(a*r*.45,-r*.78,r*.4,0,Math.PI*2);ctx.fill()}for(let a of [-1,1]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(a*r*.3,-r*.55,r*.15,r*.2,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#42304e';ctx.beginPath();ctx.arc(a*r*.3,-r*.53,r*.07,0,Math.PI*2);ctx.fill()}ctx.strokeStyle='#4d396d';ctx.beginPath();ctx.arc(0,-r*.29,r*.16,0,Math.PI);ctx.stroke();if(kind){ctx.fillStyle='#ffe38b';ctx.beginPath();ctx.moveTo(-r*.5,-r*1.05);ctx.lineTo(-r*.6,-r*1.5);ctx.lineTo(-r*.2,-r*1.2);ctx.lineTo(0,-r*1.6);ctx.lineTo(r*.2,-r*1.2);ctx.lineTo(r*.6,-r*1.5);ctx.lineTo(r*.5,-r*1.05);ctx.closePath();ctx.fill();ctx.stroke()}ctx.restore()}
+function star(x,y,r){ctx.save();ctx.translate(x,y);ctx.beginPath();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;ctx.lineTo(Math.cos(a)*q,Math.sin(a)*q)}ctx.closePath();ctx.fillStyle='#ffdd62';ctx.strokeStyle='#d98d37';ctx.lineWidth=2;ctx.fill();ctx.stroke();ctx.restore()}
+classicFrame=function(ts){
+ let dt=Math.min(.034,(ts-classicLast)/1000||0);classicLast=ts;elapsed+=dt;time+=dt;inv=Math.max(0,inv-dt);
+ let dx=(classicHeld.right||keys.has('ArrowRight')||keys.has('d')?1:0)-(classicHeld.left||keys.has('ArrowLeft')||keys.has('a')?1:0);
+ if(!finished){for(let p of platforms){if(p.amp){let old=p.x;p.x=p.base+Math.sin(elapsed*1.4+p.phase)*p.amp;if(cp.ground&&Math.abs(cp.y-p.y)<2&&cp.x>=old-9&&cp.x<=old+p.w+9)cp.x+=p.x-old}}
+ if(dx)cp.dir=dx<0?-2:2;cp.x=Math.max(25,Math.min(worldLength-25,cp.x+dx*290*dt));let oldY=cp.y;cp.vy+=1100*dt;cp.y+=cp.vy*dt;cp.ground=false;
+ for(let p of platforms){if(cp.vy>=0&&oldY<=p.y+2&&cp.y>=p.y&&cp.x>=p.x-9&&cp.x<=p.x+p.w+9){cp.y=p.y;cp.vy=0;cp.ground=true;if(p.y===groundY&&cp.x>checkpoint+250&&cp.x>p.x+40&&cp.x<p.x+p.w-40)checkpoint=cp.x;break}}
+ if(cp.y>575){hurt();if(cp.y>575)resetPlayer()}
+ for(let c of coins){if(c.p)c.x=c.p.x+50;if(!c.got&&Math.abs(cp.x-c.x)<30&&Math.abs(cp.y-35-c.y)<45){c.got=true;score++;tone();status()}}
+ for(let e of enemies){if(e.dead)continue;e.x+=e.dir*e.speed*dt;if(e.x<e.lo||e.x>e.hi){e.x=Math.max(e.lo,Math.min(e.hi,e.x));e.dir*=-1}if(Math.abs(cp.x-e.x)<30&&Math.abs(cp.y-e.y)<55){if(cp.vy>70&&oldY<e.y-12){e.dead=true;cp.vy=-330;score+=2;tone();status()}else hurt()}}
+ if(boss&&boss.hp>0){boss.hit=Math.max(0,boss.hit-dt);if(cp.x>worldLength-760){boss.x+=boss.dir*(70+classicLevel*.28)*dt;if(boss.x<worldLength-540||boss.x>worldLength-110)boss.dir*=-1;boss.clock+=dt;if(boss.clock>Math.max(.9,2.3-classicLevel*.005)){boss.clock=0;bubbles.push({x:boss.x,y:groundY-46,v:cp.x<boss.x?-145:145,age:0})}}
+ if(Math.abs(cp.x-boss.x)<49&&Math.abs(cp.y-boss.y)<77){if(cp.vy>70&&oldY<boss.y-28&&boss.hit===0){boss.hp--;boss.hit=1;cp.vy=-455;score+=5;tone();status();if(boss.hp===0){bubbles=[];speak('O Brumoso perdeu sua magia! Os Lumi estão livres!',true)}}else if(boss.hit===0)hurt()}}
+ for(let b of bubbles){b.x+=b.v*dt;b.age+=dt;if(Math.abs(cp.x-b.x)<24&&Math.abs(cp.y-35-b.y)<29){hurt();b.age=20}}bubbles=bubbles.filter(b=>b.age<6);
+ if(cp.x>worldLength-100&&(!boss||boss.hp<=0))win();
+ }
+ classicCam=Math.max(0,Math.min(worldLength-960,cp.x-345));ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#a6dcff';ctx.fillRect(0,0,960,540);let off=classicCam*.22%960;drawImage(classicBg,-off,0,960,540);drawImage(classicBg,960-off,0,960,540);ctx.translate(-classicCam,0);
+ for(let p of platforms){if(p.x+p.w<classicCam-50||p.x>classicCam+1010)continue;let h=p.y===groundY?95:24;ctx.fillStyle='#a56c54';ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,h,7);ctx.fill();ctx.fillStyle=p.amp?'#f7cd76':'#8fd36e';ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,13,6);ctx.fill();for(let q=p.x+12;q<p.x+p.w-10;q+=28){ctx.fillStyle='#ffe9b955';ctx.fillRect(q,p.y+18,12,4)}}
+ for(let c of coins)if(!c.got&&c.x>classicCam-30&&c.x<classicCam+990)star(c.x,c.y+Math.sin(elapsed*3+c.x)*4,15);
+ for(let e of enemies)if(!e.dead&&e.x>classicCam-50&&e.x<classicCam+1010)blob(e.x,e.y,20,false);
+ if(boss&&boss.hp>0){ctx.save();if(boss.hit>0)ctx.globalAlpha=.55;blob(boss.x,boss.y,48,true);ctx.restore();for(let i=0;i<boss.max;i++){ctx.fillStyle=i<boss.hp?'#f68eac':'#d8cce5';ctx.fillRect(boss.x-boss.max*8+i*16,boss.y-103,12,8)}}else drawPrincess(worldLength-65,groundY);
+ for(let b of bubbles){ctx.fillStyle='#d9c7f5bb';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,15,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ if(inv===0||Math.floor(inv*9)%2===0)actor('char'+save.character,cp.x,cp.y,30,!!dx&&!finished,cp.dir);requestAnimationFrame(frame)
+};
+$('classicreset').onclick=()=>setupClassic();$('jumpclassic').onpointerdown=e=>{e.preventDefault();jumpClassic()};
+[...$('homecards').querySelectorAll('button')].forEach(b=>{let t=b.querySelector('strong');if(t&&/princesa|plataforma/i.test(t.textContent)&&!/portal/i.test(t.textContent)){t.textContent='Laurinha e o Castelo Mágico';let d=b.querySelector('small');if(d)d.textContent='200 fases • saltos e Brumoso';}});
+document.title='Laurinha Play • Aventura Viva 21';
+})();
+</script>
