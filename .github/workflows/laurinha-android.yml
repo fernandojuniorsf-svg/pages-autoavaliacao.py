@@ -1,4 +1,4 @@
-name: Laurinha Play Android
+name: Vila Encantada da Laurinha Android
 on:
   push:
     branches: [laurinha-play-android-v1]
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           if-no-files-found: error
-          name: laurinha-play-android
+          name: vila-encantada-android-1.0.1
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
